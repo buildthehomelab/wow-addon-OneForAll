@@ -1,3 +1,6 @@
+MODIFIED for Everlake, 2026-12-02 (6.7.1-everlake1, GPL-3.0-or-later): reads the levels of every profession, also with more than two
+primary ones (Core.lua FLT.ProfessionList; Characters.lua, UI/GatherUI.lua, UI/Professions.lua, UI/CraftList.lua, UI/ProfessionRecipes.lua).
+
 OneForAll
 =========
 

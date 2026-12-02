@@ -30,12 +30,7 @@ function FLT.MyProfessions()
     if not rank or not key or seen[key] or not ((FLT.PROF_SPELLS and FLT.PROF_SPELLS[key]) or key == "Lockpicking") then return end
     seen[key] = true; rows[#rows + 1] = { name, rank, tonumber(maxRank) }
   end
-  if GetProfessions and GetProfessionInfo then
-    local list = { GetProfessions() }
-    for k = 1, 6 do
-      if list[k] then local ok, n, _, r, m = pcall(GetProfessionInfo, list[k]); if ok then add(n, r, m) end end
-    end
-  end
+  for _, p in ipairs(FLT.ProfessionList()) do add(p.name, p.rank, p.max) end -- Core.lua (Everlake: all of them)
   if GetNumSkillLines and GetSkillLineInfo then
     for i = 1, GetNumSkillLines() or 0 do
       local n, header, _, r, _, _, m = GetSkillLineInfo(i)

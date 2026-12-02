@@ -712,12 +712,7 @@ local function createProfessionPanel(parent)
       name = (FLT.SkillKey and FLT.SkillKey(name)) or (FLT.ProfKey and FLT.ProfKey(name)) or name -- our key (6.2.0; Lockpicking 6.2.18)
       if name and (PROFESSION_ICONS[name] or name == "Lockpicking") and not seen[name] then seen[name]=true; out[#out+1]={name=name, rank=rank, max=maxRank} end
     end
-    if GetProfessions and GetProfessionInfo then
-      local list={GetProfessions()}
-      for k=1,6 do
-        if list[k] then local ok,name,_,rank,maxRank=pcall(GetProfessionInfo,list[k]); if ok then add(name,rank,maxRank) end end
-      end
-    end
+    for _,p in ipairs(FLT.ProfessionList()) do add(p.name,p.rank,p.max) end -- Core.lua (Everlake: all of them)
     if GetNumSkillLines and GetSkillLineInfo then
       for i=1,GetNumSkillLines() or 0 do
         local name,isHeader,_,rank,_,_,maxRank=GetSkillLineInfo(i)
@@ -809,7 +804,7 @@ local function createProfessionPanel(parent)
     trainerTitle:ClearAllPoints(); trainerTitle:SetPoint("TOPLEFT",8,top)
     trainerBox:ClearAllPoints(); trainerBox:SetPoint("TOPLEFT",8,top-26)
     -- the navigation ends level with the trainer box on the overview (user 22.10.)
-    nav:SetHeight(math.max(navMinH or 300, 26-top+trainerBox:GetHeight()))
+    nav:SetHeight(math.max(navMinH or 300, trainerBox:IsShown() and 26-top+trainerBox:GetHeight() or -top))
     for i,r in ipairs(trainerRows) do r:ClearAllPoints(); r:SetPoint("TOPLEFT",8+((i-1)%3)*258,-6-math.floor((i-1)/3)*24) end
   end
   local worldCache={}
@@ -889,7 +884,7 @@ local function createProfessionPanel(parent)
     local own=playerProfessions()
     for _,t in ipairs(ownTiles) do t:Hide() end
     for i,pr in ipairs(own) do
-      if i>8 then break end
+      if i>16 then break end
       local t=ownTiles[i]
       if not t then t=makeTile(190); ownTiles[i]=t end
       t:ClearAllPoints(); t:SetPoint("TOPLEFT",8+((i-1)%4)*198,-74-math.floor((i-1)/4)*48)
@@ -908,7 +903,9 @@ local function createProfessionPanel(parent)
       t:Show()
     end
     ownNone:SetShown(#own==0)
-    local ownRows=math.max(1,math.ceil(math.min(#own,8)/4))
+    local ownRows=math.max(1,math.ceil(math.min(#own,16)/4))
+    -- Everlake: more than two rows of own professions need the room of the trainers (every profession has a Trainers page)
+    trainerTitle:SetShown(ownRows<=2); trainerTitle.divider:SetShown(ownRows<=2); trainerBox:SetShown(ownRows<=2)
     layoutAll(-74-ownRows*48-10)
     updateTrainers()
     -- all professions

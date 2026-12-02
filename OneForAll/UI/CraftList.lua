@@ -63,14 +63,8 @@ local function index()
 end
 -- Mining skill of this character, read live: Mining has no recipe list of ours, so nothing of it is saved (6.2.14)
 local function miningSkill()
-  if GetProfessions and GetProfessionInfo then
-    local a, b = GetProfessions()
-    for _, idx in ipairs({ a or 0, b or 0 }) do
-      if idx ~= 0 then
-        local ok, name, _, rank, _, _, _, line = pcall(GetProfessionInfo, idx)
-        if ok and (line == 186 or (FLT.ProfKey and FLT.ProfKey(name) == "Mining")) then return rank or 0 end
-      end
-    end
+  for _, p in ipairs(FLT.ProfessionList and FLT.ProfessionList() or {}) do -- Core.lua (Everlake: all of them)
+    if p.key == "Mining" then return p.rank or 0 end
   end
   if GetNumSkillLines and GetSkillLineInfo then
     for i = 1, GetNumSkillLines() or 0 do

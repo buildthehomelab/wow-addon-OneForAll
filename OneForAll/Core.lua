@@ -33,6 +33,71 @@ end
 -- true once the client knows every profession spell's name (ProfKey can map all of them; early after login it can't)
 function FLT.ProfKeyReady() if not profByName then FLT.ProfKey("") end; return profByName ~= nil end
 
+-- Everlake: every profession the character has, not only the two primary ones in GetProfessions (a realm can allow more):
+-- { { name, rank, max, line, key }, ... }. GetProfessionInfo takes any index of the skill list, so the rest is found there.
+-- "ranks" = the spells that teach it, any one known = the profession is learned (used before saved data is forgotten).
+local PROF_LINES = {
+  [171] = { "Alchemy", 2259, 3101, 3464, 11611 }, [164] = { "Blacksmithing", 2018, 3100, 3538, 9785 },
+  [333] = { "Enchanting", 7411, 7412, 7413, 13920 }, [202] = { "Engineering", 4036, 4037, 4038, 12656 },
+  [165] = { "Leatherworking", 2108, 3104, 3811, 10662 }, [197] = { "Tailoring", 3908, 3909, 3910, 12180 },
+  [186] = { "Mining", 2575, 2576, 3564, 10248 }, [182] = { "Herbalism", 2366, 2368, 3570, 11993 },
+  [393] = { "Skinning", 8613, 8617, 8618, 10768 }, [185] = { "Cooking", 2550, 3102, 3413, 18260 },
+  [129] = { "First Aid", 3273, 3274, 7924, 10846 }, [356] = { "Fishing", 7620, 7731, 7732, 18248 },
+}
+local SKILL_LIST_MAX = 128
+local function knowsProfession(p)
+  for i = 2, #p do
+    for _, fn in ipairs({ IsPlayerSpell or false, IsSpellKnown or false }) do
+      if fn then local ok, yes = pcall(fn, p[i]); if ok and yes then return true end end
+    end
+  end
+  return false
+end
+function FLT.KnowsProfession(key)
+  for _, p in pairs(PROF_LINES) do if p[1] == key then return knowsProfession(p) end end
+  return false
+end
+function FLT.ProfessionList()
+  local out, seen = {}, {}
+  local function add(name, rank, maxRank, line)
+    if not name or not rank then return end
+    local key = (line and PROF_LINES[line] and PROF_LINES[line][1]) or FLT.ProfKey(name) or name
+    if seen[key] then return end
+    seen[key] = true
+    out[#out + 1] = { name = name, rank = rank, max = maxRank, line = line, key = key }
+  end
+  if GetProfessions and GetProfessionInfo then
+    local list = { GetProfessions() }
+    for k = 1, 6 do
+      if list[k] then
+        local ok, name, _, rank, maxRank, _, _, line = pcall(GetProfessionInfo, list[k])
+        if ok then add(name, rank, maxRank, line) end
+      end
+    end
+    for i = 1, SKILL_LIST_MAX do
+      local ok, name, _, rank, maxRank, _, _, line = pcall(GetProfessionInfo, i)
+      -- the skill list has weapon skills and languages too; a profession with no maximum is not learned
+      if ok and line and PROF_LINES[line] and (tonumber(maxRank) or 0) > 0 then add(name, rank, maxRank, line) end
+    end
+  end
+  -- last way: by skill line, for a learned profession the skill list did not give
+  local T = C_TradeSkillUI
+  if T and T.GetProfessionInfoBySkillLineID then
+    for line, p in pairs(PROF_LINES) do
+      if not seen[p[1]] and knowsProfession(p) then
+        local ok, info = pcall(T.GetProfessionInfoBySkillLineID, line)
+        if ok and type(info) == "table" and (tonumber(info.maxSkillLevel) or 0) > 0 then
+          -- (the spell's name is in the client's language; the key alone when it is not loaded yet)
+          local name
+          pcall(function() name = (C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(p[2])) or (GetSpellInfo and GetSpellInfo(p[2])) end)
+          add(name or p[1], info.skillLevel, info.maxSkillLevel, line)
+        end
+      end
+    end
+  end
+  return out
+end
+
 -- Safe calls for event handlers: an error is caught instead of popping up again and
 -- again (e.g. in combat, when the Forever client hands out "secret" values). The
 -- last errors are kept in OneForAllDB.errors; /ofa errors prints them so

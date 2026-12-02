@@ -117,14 +117,10 @@ local function eachOwnProfession(fn)
   -- Modern profession API (profession book)
   if GetProfessions and GetProfessionInfo then
     any = true
-    local list, found = {GetProfessions()}, false
-    for k = 1, 6 do
-      local idx = list[k]
-      if idx then
-        local ok, name, _, rank, maxRank, _, _, skillLine = pcall(GetProfessionInfo, idx)
-        local prof = ok and profFromName(name, skillLine)
-        if prof and rank then fn(prof, rank, maxRank); found = true end
-      end
+    local found = false
+    for _, p in ipairs(FLT.ProfessionList()) do -- Core.lua (Everlake: all of them)
+      local prof = profFromName(p.name, p.line)
+      if prof then fn(prof, p.rank, p.max); found = true end
     end
     -- the profession book lists all of them at once (6.2.13-beta15, Discord gullols 21.11.: a changed profession stayed - the
     -- old skill list alone was never "complete" on the Forever client); only with at least one profession found (early
@@ -142,7 +138,7 @@ local function readSkillLines()
   if full and type(OneForAllCharDB) == "table" and type(OneForAllCharDB.professions) == "table" then
     local recipes = FLT.PROFESSION_RECIPES or {}
     for prof in pairs(OneForAllCharDB.professions) do
-      if not seen[prof] and recipes[prof] then OneForAllCharDB.professions[prof] = nil end
+      if not seen[prof] and recipes[prof] and not FLT.KnowsProfession(prof) then OneForAllCharDB.professions[prof] = nil end
     end
   end
 end

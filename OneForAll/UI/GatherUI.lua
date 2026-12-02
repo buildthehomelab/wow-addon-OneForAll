@@ -45,14 +45,8 @@ end
 -- your skill and its current cap in a profession (from the skill list, read when asked); nil = not learned
 function FLT.ProfSkill(prof)
   -- the Forever client lists professions with GetProfessions (beta15: Herbalism showed "Not learned yet" with the skill lines alone)
-  if GetProfessions and GetProfessionInfo then
-    local list = { GetProfessions() }
-    for k = 1, 6 do
-      if list[k] then
-        local ok, name, _, rank, maxRank = pcall(GetProfessionInfo, list[k])
-        if ok and FLT.SkillKey(name) == prof then return tonumber(rank), tonumber(maxRank) end
-      end
-    end
+  for _, p in ipairs(FLT.ProfessionList()) do -- Core.lua (Everlake: all of them)
+    if p.key == prof or FLT.SkillKey(p.name) == prof then return tonumber(p.rank), tonumber(p.max) end
   end
   if GetNumSkillLines and GetSkillLineInfo then
     for i = 1, GetNumSkillLines() or 0 do
